@@ -1,149 +1,95 @@
-# Übungen zum Kapitel "077 - Spring Boot"
+# Übungen zum Kapitel "078 - Recap und Spring Boot kompakt"
 
-In diesem Kapitel migrieren wir die bestehende Pizza-Anwendung auf **Spring Boot**. Bisher haben wir sämtliche
-Infrastruktur *von Hand* verdrahtet: die Erzeugung des `ApplicationContext`, das Hochziehen eines `DispatcherServlet`
-über den `AppInitializer`, die embedded `DataSource`, die komplette Thymeleaf-View-Auflösung sowie das Einlesen der
-Properties. Genau diesen handgeschriebenen "Boilerplate" nimmt uns Spring Boot über **Starter-Dependencies** und
-**Auto-Konfiguration** ab.
+In diesem Kapitel schreiben wir **keinen neuen Code**. Die Pizza-App läuft bereits als Spring-Boot-Anwendung: Sie startet
+über `SpringApplication.run(...)`, bekommt Webserver, `DataSource` und Thymeleaf per Auto-Konfiguration und liest ihre
+Einstellungen aus `application.properties`. Ihre Aufgabe ist es, **herauszufinden, was Boot dabei für Sie tut** — und
+wie Sie es beeinflussen.
 
-Das Ziel dieser Übung ist es daher weniger, *neuen* Code zu schreiben, sondern vor allem **bestehenden Code wieder zu
-löschen** und durch Boot-Bordmittel zu ersetzen. Achten Sie beim Aufräumen darauf, was jeweils *automatisch* passiert,
-sobald der entsprechende Starter auf dem Classpath liegt.
+> **Hinweis:** Im Projekt steckt mehr Code, als wir bisher besprochen haben (JDBC-Repositories, ein Web-Controller mit
+> Thymeleaf, Daten-Lader). Sie müssen ihn nicht im Detail verstehen; die Trainerin oder der Trainer gibt Ihnen vorab
+> einen kurzen Überblick.
 
-> **Hinweis:** Wir konzentrieren uns bewusst auf einige **Kern-Themen** der Migration (Einstiegspunkt, Web-Layer,
-> DataSource, Runner/Properties). Das im nächsten Kapitel folgende REST-Thema klammern wir hier noch aus — der
-> vorhandene Thymeleaf-Controller bleibt als anschaulicher Kontrast erhalten.
-
-## Setup (bereits vorbereitet)
-
-Folgendes wurde für Sie **bereits erledigt** — Sie müssen an den Build-Skripten nichts mehr ändern:
-
-- Die Build-Skripte (`pom.xml` / `build.gradle`) wurden auf Spring Boot umgestellt:
-  - Maven nutzt jetzt `spring-boot-starter-parent` als Parent-POM, Gradle das `org.springframework.boot`- und das
-    `io.spring.dependency-management`-Plugin.
-  - Die einzelnen `spring-*`-Abhängigkeiten und deren Versionen wurden durch **Starter** ersetzt:
-    `spring-boot-starter-webmvc`, `spring-boot-starter-thymeleaf`, `spring-boot-starter-jdbc`,
-    `spring-boot-starter-aspectj` sowie (für Tests) `spring-boot-starter-test`. Die Versionen verwaltet nun das
-    Boot-BOM — explizite `<version>`-Angaben entfallen.
-  - Das Packaging wurde von `war` auf `jar` umgestellt; die `jakarta.servlet-api` (Scope `provided`),
-    `failOnMissingWebXml` sowie der explizite `-parameters`-Compiler-Schalter werden nicht mehr benötigt
-    (Boot bringt all das mit).
-
-Ab hier sind **Sie** dran. Arbeiten Sie die Aufgaben am besten der Reihe nach ab und starten Sie nach jedem Schritt
-die Anwendung bzw. die Tests, um zu sehen, was Boot Ihnen bereits abgenommen hat.
-
-## a) Einstiegspunkt: `@SpringBootApplication`
-
-Machen Sie aus `PizzaApp` eine echte Spring-Boot-Anwendung:
-
-➡️ Ersetzen Sie an der Klasse die Kombination aus `@Configuration` + `@ComponentScan` durch die eine
-Annotation `@SpringBootApplication` (sie enthält beides — plus `@EnableAutoConfiguration`).
-
-➡️ Ersetzen Sie in `main(...)` das manuelle Erzeugen des `AnnotationConfigApplicationContext` durch
-
-```java
-SpringApplication.run(PizzaApp.class, args);
-```
-
-➡️ Löschen Sie die Klasse `AppInitializer`. Ihren Job — einen `DispatcherServlet` samt eingebettetem Servlet-Container
-hochzuziehen — übernimmt jetzt die Auto-Konfiguration von `spring-boot-starter-webmvc` (embedded Tomcat auf Port `8080`).
-
-## b) `DataSource` per Auto-Konfiguration
-
-➡️ Löschen Sie die Klasse `EmbeddedDataSourceConfig`.
-
-Sobald H2 auf dem Classpath liegt (bringt `spring-boot-starter-jdbc` in Kombination mit der H2-Dependency mit),
-konfiguriert Boot automatisch eine embedded In-Memory-`DataSource`. Zusätzlich führt Boot beim Start ein im
-Classpath-Root liegendes `schema.sql` (und optional `data.sql`) automatisch aus — genau das, was wir vorher von Hand
-über den `EmbeddedDatabaseBuilder` gemacht haben.
-
-> **Tipp:** Bleiben Sie skeptisch und schauen Sie beim Start ins Log — Boot meldet dort die angelegte H2-`DataSource`
-> und die Ausführung von `schema.sql`.
-
-## c) Web-Layer verschlanken
-
-Die Klasse `WebConfig` ist der größte Brocken — und lässt sich zum größten Teil **löschen**:
-
-➡️ Entfernen Sie die Annotation `@EnableWebMvc`.
-
-> ⚠️ **Wichtig / klassische Falle:** `@EnableWebMvc` schaltet Boots MVC-Auto-Konfiguration **ab**. Solange die
-> Annotation stehen bleibt, werden weder die Thymeleaf-Views noch die statischen Ressourcen automatisch konfiguriert.
-
-➡️ Löschen Sie die drei Thymeleaf-Beans (`templateResolver`, `templateEngine`, `viewResolver`). Der Starter
-`spring-boot-starter-thymeleaf` konfiguriert die komplette Kette `TemplateResolver → TemplateEngine → ViewResolver`
-selbst — und erwartet die Templates standardmäßig genau dort, wo sie schon liegen: `src/main/resources/templates/`
-(Präfix `classpath:/templates/`, Suffix `.html`).
-
-➡️ Löschen Sie die Methode `addResourceHandlers(...)`. Boot serviert statische Inhalte aus
-`src/main/resources/static/` automatisch — die `bootstrap-5.3.3.css` ist damit ohne weiteres Zutun erreichbar.
-
-➡️ **Übrig bleibt** einzig die `LocaleResolver`-Bean (feste Locale `Locale.GERMANY`, damit das Euro-Zeichen korrekt
-gerendert wird). Für diese eine Bean gibt es keine passende Auto-Konfiguration — sie bleibt also erhalten. Überlegen
-Sie, ob die verbleibende Konfigurationsklasse noch `WebConfig` heißen oder z. B. in eine schlanke
-`LocaleConfig` umbenannt werden sollte.
-
-Rufen Sie nach diesem Schritt `http://localhost:8080/web/products/P-10` auf — die Seite sollte unverändert erscheinen,
-obwohl fast die gesamte Web-Konfiguration verschwunden ist.
-
-## d) Runner & Properties auf Boot-Bordmittel umstellen
-
-Auch die selbstgebaute Runner-Mechanik und das manuelle Property-Handling ersetzen wir durch Boot-Standards.
-
-### Runner
-
-Bisher gibt es ein **eigenes** Interface `pizza.util.CommandLineRunner`, das in `PizzaApp` über einen
-`@EventListener(ContextRefreshedEvent.class)` aufgerufen wird; die CLI-Argumente werden dafür umständlich über das
-Record `CliArgs` als Bean in den Context "geparkt".
-
-➡️ Ersetzen Sie das eigene Interface durch Boots `org.springframework.boot.CommandLineRunner`. Boot ruft alle Beans
-dieses Typs nach dem Start automatisch auf und übergibt dabei die CLI-Argumente. Damit werden **überflüssig** und
-können gelöscht werden:
-
-- der `@EventListener(ContextRefreshedEvent.class)` in `PizzaApp`,
-- das Record `pizza.util.CliArgs`,
-- die Bedingung `pizza.util.CliArgsPresentCondition`.
-
-➡️ `DataLoadRunner` und `LogicRunner` implementieren nun einfach `org.springframework.boot.CommandLineRunner`. Die
-`@Order`-Annotationen können Sie zur Steuerung der Reihenfolge beibehalten.
-
-> **Tipp:** `LogicRunner` gibt ASCII-Tabellen aus und gibt eine Bestellung auf — das wollen wir in den Tests **nicht**.
-> Früher verhinderte das die `CliArgsPresentCondition`. Ein Boot-idiomatischer Ersatz ist ein Profil: annotieren Sie
-> `LogicRunner` mit `@Profile("!test")` und aktivieren Sie in den Tests das Profil `test`
-> (`@ActiveProfiles("test")`).
-
-### Properties
-
-➡️ Wandeln Sie das Record `pizza.order.OrderProperties` in eine `@ConfigurationProperties`-Klasse um
-(`prefix = "app.order"`) und aktivieren Sie sie per `@EnableConfigurationProperties(OrderProperties.class)` (oder
-`@ConfigurationPropertiesScan`). Boot bindet die Werte aus `application.properties` dann automatisch an die
-Record-Komponenten (`delivery-time-in-minutes`, `discount-days`, `discount-rate`).
-
-➡️ Löschen Sie daraufhin die Klasse `PropertiesConfig` samt der `@Bean`-Methode und dem `@PropertySource`. Boot lädt
-`application.properties` ohnehin automatisch — ein explizites `@PropertySource` ist nicht mehr nötig.
-
-## e) Tests anpassen
-
-Die vorhandenen Service-Tests (`CustomerServiceTest`, `OrderServiceTest`) booten den Context bisher mit
-`@SpringJUnitConfig(PizzaApp.class)`. Dieser Mechanismus ruft die (Boot-)`CommandLineRunner` **nicht** auf — die
-Testdaten würden also fehlen und `OrderServiceTest` scheitern.
-
-➡️ Stellen Sie die Tests auf `@SpringBootTest` um (ggf. mit `@ActiveProfiles("test")`, siehe Tipp in Aufgabe d).
-`@SpringBootTest` startet den Context wie die echte Anwendung über `SpringApplication` und führt damit auch den
-`DataLoadRunner` aus — die Testdaten stehen wieder zur Verfügung, während `LogicRunner` dank `@Profile("!test")`
-stumm bleibt.
-
-## Verifikation
-
-Wenn alles migriert ist:
+Starten Sie die Anwendung aus der IDE (Klasse `pizza.PizzaApp`) oder per Kommandozeile:
 
 ```bash
-./mvnw spring-boot:run      # oder: ./gradlew bootRun
+./mvnw spring-boot:run
+# oder
+./gradlew bootRun
 ```
 
-- Die Anwendung startet mit **eingebettetem Tomcat** auf Port `8080` (kein externer Server, kein `AppInitializer`
-  mehr).
-- `http://localhost:8080/web/products/P-10` zeigt weiterhin die Produktseite.
-- `./mvnw test` (bzw. `./gradlew test`) läuft grün.
+Stellen Sie nach jeder Aufgabe den ursprünglichen Zustand wieder her.
 
-Vergleichen Sie zum Abschluss, **wie viel Code Sie gelöscht** haben — das ist die eigentliche Botschaft dieses
-Kapitels: Spring Boot ersetzt Ihren handgeschriebenen Infrastruktur-Code durch Konvention und Auto-Konfiguration.
+## a) Programmstart lesen
+
+➡️ Starten Sie die Anwendung und lesen Sie das Log von oben nach unten. Finden Sie:
+
+- das aktive Profil (bzw. den Hinweis, dass keines aktiv ist),
+- den Port, auf dem der eingebettete Tomcat lauscht,
+- die H2-`DataSource`, die Boot angelegt hat,
+- die Ausgabe `Using configuration: ...` — von welcher Methode stammt sie, und wann im Lebenszyklus der Bean läuft sie?
+- die Tabellen `Products`, `Customers` und `Order placed` — welche Klassen erzeugen sie, und warum laufen sie
+  automatisch nach dem Start?
+
+➡️ Öffnen Sie [http://localhost:8080/web/products](http://localhost:8080/web/products) im Browser.
+
+## b) Was steckt in `@SpringBootApplication`?
+
+➡️ Navigieren Sie in der IDE in die Annotation `@SpringBootApplication` an `PizzaApp` (Strg- bzw. Cmd-Klick). Aus welchen
+Annotationen setzt sie sich zusammen, und was bewirkt jede davon?
+
+➡️ Warum findet der Component-Scan die Klassen in `pizza.customer`, `pizza.order` und `pizza.product`, aber nicht die in
+`src/demo`?
+
+➡️ Wozu dient `@ConfigurationPropertiesScan`? Welche Klasse im Projekt wird dadurch zur Bean?
+
+## c) Auto-Konfiguration sichtbar machen
+
+➡️ Starten Sie die Anwendung mit dem Argument `--debug`:
+
+```bash
+./mvnw spring-boot:run -Dspring-boot.run.arguments=--debug
+# oder
+./gradlew bootRun --args='--debug'
+```
+
+Im Log erscheint der **Conditions Evaluation Report**.
+
+➡️ Suchen Sie unter **Positive matches** die Auto-Konfiguration für die `DataSource`. Welche Bedingungen waren
+erfüllt?
+
+➡️ Suchen Sie unter **Negative matches** den Eintrag `WebMvcAutoConfiguration.ProblemDetailsErrorHandlingConfiguration`.
+Welche Bedingung ist nicht erfüllt? Starten Sie die Anwendung zusätzlich mit `--spring.mvc.problemdetails.enabled=true`
+und prüfen Sie, wo der Eintrag jetzt steht.
+
+> **Hinweis:** Nach JPA oder Flyway suchen Sie im Report vergeblich. Seit Spring Boot 4 liegt jede Auto-Konfiguration in
+> dem Modul ihres Starters; ist der Starter nicht im Build, taucht sie gar nicht erst auf.
+
+## d) `@Conditional` — Boot zieht sich zurück
+
+Die Klasse `LocaleConfig` definiert eine eigene `LocaleResolver`-Bean.
+
+➡️ Finden Sie im Conditions Evaluation Report heraus, was mit Boots eigenem `localeResolver` passiert ist. Welche
+Bedingung (`@ConditionalOn...`) sorgt dafür?
+
+➡️ Erklären Sie mit eigenen Worten das Prinzip: Wann gewinnt Ihre Bean, wann die von Boot?
+
+## e) Konfiguration von außen überschreiben
+
+Die Lieferzeit kommt aus `application.properties` (`app.order.delivery-time-in-minutes=12`) und wird über den Record
+`OrderProperties` gebunden.
+
+➡️ Überschreiben Sie die Lieferzeit beim Start **per Kommandozeile** auf 30 Minuten
+(`--app.order.delivery-time-in-minutes=30`). Prüfen Sie die Ausgabe `Using configuration: ...` und die geschätzte
+Lieferzeit in `Order placed`.
+
+➡️ Überschreiben Sie sie stattdessen **per Umgebungsvariable** auf 25 Minuten. Wie muss die Variable heißen? (Stichwort
+**Relaxed Binding**: Punkte werden zu `_`, Bindestriche fallen weg, alles in Großbuchstaben.)
+
+➡️ Setzen Sie beides gleichzeitig. Welcher Wert gewinnt, und warum?
+
+➡️ Starten Sie den Webserver auf Port `8081`, ohne eine Datei zu ändern.
+
+## f) Bonus: Paketieren und starten
+
+➡️ Bauen Sie ein ausführbares JAR (`./mvnw package` bzw. `./gradlew bootJar`) und starten Sie es mit `java -jar ...`.
+Wo liegt das JAR, und warum braucht es keinen externen Tomcat?
