@@ -50,8 +50,7 @@ die passende `@GeneratedValue`-Strategie.
 `CustomerRepository` erbt ebenfalls von `JpaRepository`. Die Methode `findByPhoneNumber` bleibt
 stehen: Spring Data erzeugt die Abfrage aus dem Methodennamen.
 
-Löschen Sie `JdbcCustomerRepository` und `HashMapCustomerRepository`. Was ist danach mit dem
-parameterlosen Konstruktor von `CustomerService`?
+Löschen Sie `JdbcCustomerRepository` und `HashMapCustomerRepository`.
 
 ## d) Bestellungen
 
