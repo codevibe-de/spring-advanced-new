@@ -12,6 +12,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -107,7 +108,7 @@ public class OrderService {
         }
     }
 
-    public Iterable<Order> getOrders() {
+    public List<Order> getOrders() {
         return Collections.unmodifiableList(this.orders);
     }
 }
