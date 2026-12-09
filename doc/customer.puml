@@ -4,9 +4,9 @@ set namespaceSeparator ::
 
 package "pizza.customer" <<Frame>> {
 class CustomerService {
-+ getCustomerByPhoneNumber(phone:String) : Customer
++ getCustomerByPhoneNumber(phoneNumber:String) : Customer
 + getAllCustomers() : List<Customer>
-+ createCustomer(c:Customer) : Customer
++ createCustomer(customer:Customer) : Customer
 }
 }
 
