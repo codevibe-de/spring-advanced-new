@@ -107,7 +107,7 @@ public class OrderService {
         }
     }
 
-    public Iterable<Order> getOrders() {
+    public List<Order> getOrders() {
         return Collections.unmodifiableList(this.orders);
     }
 }
