@@ -4,8 +4,8 @@ set namespaceSeparator ::
 
 package "pizza.order" <<Frame>> {
 class OrderService {
-+ placeOrder(phone:String, quantities:Map<String, Integer>) : Order
-+ getOrders() : Iterable<Order>
++ placeOrder(phoneNumber:String, productQuantities:Map<String, Integer>) : Order
++ getOrders() : List<Order>
 }
 }
 
