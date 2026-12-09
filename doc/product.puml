@@ -4,24 +4,24 @@ set namespaceSeparator ::
 
 package "javax.sql" <<Frame>> {
     interface DataSource {
-        getConnection() : Connection
+        + getConnection() : Connection
     }
 }
 
 package "pizza.product" <<Frame>> {
 
     class ProductService {
-        createProduct(p : Product) : Product
-        getProduct(id : String) : Product
-        getAllProducts() : List<Product>
-        getTotalPrice(prdQnts : Map<String,Integer>) : BigDecimal
+        + getAllProducts() : List<Product>
+        + getProduct(id:String) : Product
+        + getTotalPrice(productQuantities:Map<String, Integer>) : BigDecimal
+        + createProduct(product:Product) : Product
     }
 
     interface ProductRepository {
-        save(p : Product) : Product
-        existsById(id : String) : boolean
-        findAll() : List<Product>
-        findById(id : String) : Optional<Product>
+        + save(product:Product) : Product
+        + existsById(id:String) : boolean
+        + findAll() : List<Product>
+        + findById(id:String) : Optional<Product>
     }
 
     class JdbcProductRepository implements ProductRepository {
